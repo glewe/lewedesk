@@ -208,6 +208,12 @@
       "notification_poll_interval_desc": "Geben Sie ein, wie oft der Browser nach neuen Benachrichtigungen fragt.",
       "temp_upload_cleanup_hours": "Bereinigung temporärer Uploads (Stunden)",
       "temp_upload_cleanup_hours_desc": "Bilder, die beim Schreiben eines neuen Issues hochgeladen wurden, werden nach dieser Anzahl Stunden gelöscht, falls das Issue nie gespeichert wurde.",
+      "indentation": "Einrückung",
+      "indentation_desc": "Formatiert die Einrückung mehrzeiliger Codebereiche mit Sprachangabe automatisch neu (z. B. beginnend mit '```php').",
+      "indentation_off": "Aus",
+      "indentation_2": "2 Leerzeichen",
+      "indentation_3": "3 Leerzeichen",
+      "indentation_4": "4 Leerzeichen",
       "lic_expiry_warning": "Ablaufwarnung (Tage)",
       "lic_expiry_warning_desc": "Geben Sie ein, wie viele Tage vor Ablauf der Lizenz Administratoren auf jeder Seite durch ein Banner gewarnt werden. Geben Sie 0 ein, um nicht zu warnen.",
       "provider_contact": "Kontakt",
@@ -1119,6 +1125,7 @@
     "names": {
       "edit": "Bearbeiten",
       "respond": "Antworten",
+      "transition": "Statuswechsel",
       "resolve": "Lösen",
       "close": "Schließen",
       "reopen": "Wieder öffnen",
@@ -1134,6 +1141,7 @@
     "fields": {
       "comment": "Kommentar",
       "comment_optional": "Kommentar (optional)",
+      "status": "Status",
       "resolution": "Lösung",
       "assignee": "Bearbeiter",
       "access": "Zugriff",
@@ -1142,6 +1150,7 @@
       "internal_desc": "Nur das Support-Team kann einen internen Kommentar sehen. Ein interner Kommentar ändert den Status nicht."
     },
     "placeholders": {
+      "status": "Status auswählen...",
       "resolution": "Lösung auswählen...",
       "assignee": "Agent auswählen...",
       "access": "Neuen Zugriff auswählen...",
@@ -1153,6 +1162,11 @@
         "title": "Antworten",
         "text": "Ihre Antwort wird als Kommentar hinzugefügt. Der Status zeigt an, wer als Nächstes antworten soll.",
         "submit": "Antworten"
+      },
+      "transition": {
+        "title": "Issue-Status wechseln",
+        "text": "Wählen Sie den neuen Status und den Agent, der sich um das Issue kümmert. Ein Status der Kategorie Erledigt braucht eine Lösung; die aktuelle wird beibehalten.",
+        "submit": "Status wechseln"
       },
       "resolve": {
         "title": "Issue lösen",
@@ -1188,6 +1202,7 @@
     },
     "validation": {
       "comment_required": "Bitte geben Sie einen Kommentar ein.",
+      "status_required": "Bitte wählen Sie einen Status.",
       "resolution_required": "Bitte wählen Sie eine Lösung.",
       "assignee_required": "Bitte wählen Sie einen Agent.",
       "access_required": "Bitte wählen Sie den neuen Zugriff.",
@@ -1195,6 +1210,7 @@
     },
     "done": {
       "respond": "Ihre Antwort wurde hinzugefügt.",
+      "transition": "Der Status des Issues wurde geändert.",
       "resolve": "Das Issue wurde gelöst.",
       "close": "Das Issue wurde geschlossen.",
       "reopen": "Das Issue wurde wieder geöffnet.",

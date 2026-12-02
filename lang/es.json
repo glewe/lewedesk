@@ -206,6 +206,12 @@
       "notification_poll_interval_desc": "Introduce con qué frecuencia el navegador comprueba si hay notificaciones nuevas.",
       "temp_upload_cleanup_hours": "Limpieza de subidas temporales (horas)",
       "temp_upload_cleanup_hours_desc": "Las imágenes subidas mientras se redacta una nueva incidencia se eliminan pasadas estas horas si la incidencia nunca se guardó.",
+      "indentation": "Sangría",
+      "indentation_desc": "Reformatea automáticamente la sangría de los bloques de código multilínea con referencia de lenguaje (por ejemplo, que empiezan por '```php').",
+      "indentation_off": "Desactivado",
+      "indentation_2": "2 espacios",
+      "indentation_3": "3 espacios",
+      "indentation_4": "4 espacios",
       "lic_expiry_warning": "Aviso de caducidad (días)",
       "lic_expiry_warning_desc": "Introduce cuántos días antes de que caduque la licencia se avisa a los administradores con un banner en cada página. Introduce 0 para no avisar.",
       "provider_contact": "Contacto",
@@ -1119,6 +1125,7 @@
     "names": {
       "edit": "Editar",
       "respond": "Responder",
+      "transition": "Transición",
       "resolve": "Resolver",
       "close": "Cerrar",
       "reopen": "Reabrir",
@@ -1134,6 +1141,7 @@
     "fields": {
       "comment": "Comentario",
       "comment_optional": "Comentario (opcional)",
+      "status": "Estado",
       "resolution": "Resolución",
       "assignee": "Asignado a",
       "access": "Acceso",
@@ -1142,6 +1150,7 @@
       "product": "Producto nuevo"
     },
     "placeholders": {
+      "status": "Selecciona un estado...",
       "resolution": "Selecciona una resolución...",
       "assignee": "Selecciona un agente...",
       "access": "Selecciona el nuevo acceso...",
@@ -1153,6 +1162,11 @@
         "title": "Responder",
         "text": "Tu respuesta se añade como comentario. El estado cambia para mostrar quién debe responder a continuación.",
         "submit": "Responder"
+      },
+      "transition": {
+        "title": "Cambiar estado de la incidencia",
+        "text": "Selecciona el nuevo estado y el agente que se encarga de la incidencia. Un estado de la categoría Hecha necesita una resolución; se mantiene la actual.",
+        "submit": "Cambiar estado"
       },
       "resolve": {
         "title": "Resolver incidencia",
@@ -1188,6 +1202,7 @@
     },
     "validation": {
       "comment_required": "Introduce un comentario.",
+      "status_required": "Selecciona un estado.",
       "resolution_required": "Selecciona una resolución.",
       "assignee_required": "Selecciona un agente.",
       "access_required": "Selecciona el nuevo acceso.",
@@ -1195,6 +1210,7 @@
     },
     "done": {
       "respond": "Tu respuesta se añadió.",
+      "transition": "La incidencia cambió de estado.",
       "resolve": "La incidencia se resolvió.",
       "close": "La incidencia se cerró.",
       "reopen": "La incidencia se reabrió.",

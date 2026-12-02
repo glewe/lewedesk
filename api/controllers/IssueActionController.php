@@ -18,6 +18,7 @@ use App\Services\RateLimiter;
  * REST controller for the workflow actions of an issue.
  *
  *   POST /issues/{id}/actions/respond        {"body": "...", "internal": false}
+ *   POST /issues/{id}/actions/transition     {"status_id": 2, "assignee_id": 7 (optional), "body": "..." (optional)}
  *   POST /issues/{id}/actions/resolve        {"resolution_id": 3, "body": "..." (optional)}
  *   POST /issues/{id}/actions/close
  *   POST /issues/{id}/actions/reopen         {"body": "..."}
@@ -117,6 +118,7 @@ class IssueActionController
     try {
       $message = match ($action) {
         'respond' => $this->respondAction($facts, $actorId, $input),
+        'transition' => $this->transitionAction($facts, $actorId, $input),
         'resolve' => $this->resolveAction($facts, $actorId, $input),
         'close' => $this->closeAction($facts, $actorId),
         'reopen' => $this->reopenAction($facts, $actorId, $input),
@@ -177,6 +179,78 @@ class IssueActionController
     $this->internalComment = $internal;
 
     return 'Response added';
+  }
+
+  //---------------------------------------------------------------------------
+  /**
+   * Transition: sets the status freely (with the resolution rules), optionally assigns an Agent, and adds an
+   * optional comment in one step.
+   *
+   * @return string|array The success message, or [status, message]
+   */
+  private function transitionAction(array $facts, int $actorId, array $input): string|array
+  {
+    $statusId = $this->recordId($input['status_id'] ?? null);
+    if ($statusId === null) {
+      return [400, 'Status is required'];
+    }
+    $status = $this->issues->statusInfo($statusId);
+    if ($status === null) {
+      return [400, 'Status does not exist'];
+    }
+    // A new status has to be active; the current one may stay even when it was retired
+    if ($statusId !== $facts['status_id'] && !$this->issues->lookupExists('status', $statusId)) {
+      return [400, 'Status does not exist or is not active'];
+    }
+
+    // A status of the category Done keeps the current resolution and needs one; every other status has none
+    $currentResolutionId = $facts['resolution'] === null ? null : (int)$facts['resolution']['id'];
+    $resolutionId = $status['category_key'] === 'done' ? $currentResolutionId : null;
+    if ($status['category_key'] === 'done' && $resolutionId === null) {
+      return [400, 'Resolution is required for a status of the category Done'];
+    }
+
+    $currentAssigneeId = $facts['assignee_id'] === null ? null : (int)$facts['assignee_id'];
+    $assigneeGiven = array_key_exists('assignee_id', $input);
+    $assigneeId = null;
+    if ($assigneeGiven && $input['assignee_id'] !== null) {
+      $assigneeId = $this->recordId($input['assignee_id']);
+      if ($assigneeId === null || !$this->issues->isAgent($assigneeId)) {
+        return [400, 'Only a user with the role Agent can be assigned'];
+      }
+    }
+    $assigneeChanged = $assigneeGiven && $assigneeId !== $currentAssigneeId;
+    if ($assigneeChanged && !$this->visibility->hasPermission('assign_issue')) {
+      return [403, 'Permission required: assign_issue'];
+    }
+
+    $body = $this->optionalBody($input, $facts);
+    if (is_array($body)) {
+      return $body;
+    }
+
+    $statusChanged = $statusId !== $facts['status_id'] || $resolutionId !== $currentResolutionId;
+    if (!$statusChanged && !$assigneeChanged && $body === null) {
+      return 'Issue unchanged';
+    }
+
+    if ($body !== null && ($limited = $this->commentLimit($actorId)) !== null) {
+      return $limited;
+    }
+
+    $this->workflow->transition($facts, $actorId, $statusId, $resolutionId, $assigneeGiven, $assigneeId, $body);
+    $this->events = [];
+    if ($statusChanged) {
+      $this->events[] = NotificationService::STATUS;
+    }
+    if ($assigneeChanged) {
+      $this->events[] = NotificationService::ASSIGNED;
+    }
+    if ($body !== null) {
+      $this->events[] = NotificationService::COMMENT;
+    }
+
+    return 'Issue transitioned';
   }
 
   //---------------------------------------------------------------------------

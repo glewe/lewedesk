@@ -76,6 +76,60 @@ class IssueWorkflowModel
 
   //---------------------------------------------------------------------------
   /**
+   * Transition: sets the status (with the resolution rules), optionally the assignee, and adds an optional
+   * comment in one transaction.
+   *
+   * @param array       $facts         The facts of the issue
+   * @param int         $actorId       The acting user
+   * @param int         $statusId      The new status
+   * @param int|null    $resolutionId  The resolution that goes with the new status
+   * @param bool        $assigneeGiven Whether the caller sent an assignee
+   * @param int|null    $assigneeId    The new assignee (an Agent), or null for none
+   * @param string|null $body          The comment, or null for none
+   *
+   * @return void
+   */
+  public function transition(array $facts, int $actorId, int $statusId, ?int $resolutionId, bool $assigneeGiven, ?int $assigneeId, ?string $body): void
+  {
+    $this->issues->transaction(function () use ($facts, $actorId, $statusId, $resolutionId, $assigneeGiven, $assigneeId, $body): void {
+      $this->issues->lockIssue($facts);
+
+      if ($body !== null) {
+        $this->comments->insert($facts['id'], $actorId, $body, false);
+      }
+
+      $status = $this->issues->statusInfo($statusId);
+      if ($status === null) {
+        throw new \RuntimeException("The status $statusId is missing");
+      }
+
+      $oldResolutionId = $facts['resolution'] === null ? null : (int)$facts['resolution']['id'];
+      if ($statusId !== $facts['status_id'] || $resolutionId !== $oldResolutionId) {
+        $this->db->prepare('UPDATE issues SET status_id = :status, resolution_id = :resolution, updated_at = CURRENT_TIMESTAMP WHERE id = :id')
+          ->execute(['status' => $statusId, 'resolution' => $resolutionId, 'id' => $facts['id']]);
+      }
+      if ($statusId !== $facts['status_id']) {
+        $this->history->log($facts['id'], $actorId, 'field_changed', 'status', $facts['status']['key'] ?? $facts['status']['name'], $status['key'] ?? $status['name']);
+      }
+      if ($resolutionId !== $oldResolutionId) {
+        $this->history->log($facts['id'], $actorId, 'field_changed', 'resolution', $this->issues->recordValue('resolutions', $oldResolutionId), $this->issues->recordValue('resolutions', $resolutionId));
+      }
+
+      if ($assigneeGiven && $assigneeId !== $facts['assignee_id']) {
+        $this->db->prepare('UPDATE issues SET assignee_id = :assignee, updated_at = CURRENT_TIMESTAMP WHERE id = :id')
+          ->execute(['assignee' => $assigneeId, 'id' => $facts['id']]);
+        $this->history->log($facts['id'], $actorId, 'field_changed', 'assignee', $this->issues->userLabel($facts['assignee_id']), $this->issues->userLabel($assigneeId));
+        if ($assigneeId !== null) {
+          $this->issues->addWatcher($facts['id'], $assigneeId);
+        }
+      }
+
+      $this->sla->sync($facts['id']);
+    });
+  }
+
+  //---------------------------------------------------------------------------
+  /**
    * Resolve: sets the resolution and the status Resolved, with an optional comment.
    *
    * @param array       $facts        The facts of the issue

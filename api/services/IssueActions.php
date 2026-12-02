@@ -18,6 +18,7 @@ namespace App\Services;
  *
  *   edit           edit_issue                                   the edit page (no endpoint of its own: PUT /issues/{id})
  *   respond        may comment; not Resolved/Closed             comment (mandatory), status follows the responder
+ *   transition     change_issue_status                          status_id, assignee_id (optional), comment (optional)
  *   resolve        change_issue_status; not Resolved/Closed     resolution (mandatory), fixed_version_id (optional), comment, status Resolved
  *   close          reporter, Agents, Administrators; Resolved   status Closed, the resolution is kept
  *   reopen         reporter, Agents, Administrators; Resolved/Closed; may comment   comment (mandatory), status Open, resolution cleared
@@ -31,7 +32,7 @@ namespace App\Services;
 class IssueActions
 {
   /** All actions, in the order the menu shows them */
-  public const ACTIONS = ['edit', 'move', 'respond', 'resolve', 'close', 'reopen', 'assign', 'assign_me', 'watch', 'unwatch', 'change_access', 'delete', 'restore'];
+  public const ACTIONS = ['edit', 'move', 'respond', 'transition', 'resolve', 'close', 'reopen', 'assign', 'assign_me', 'watch', 'unwatch', 'change_access', 'delete', 'restore'];
 
   /** The access values from the widest to the narrowest: the reporter can only move to the right */
   public const ACCESS_ORDER = ['public', 'registered', 'reporter'];
@@ -212,6 +213,7 @@ class IssueActions
     $missing = match ($action) {
       'edit', 'move' => $this->missing('edit_issue'),
       'respond' => $this->policy->mayComment() ? null : 'Permission required: comment_issue',
+      'transition' => $this->missing('change_issue_status'),
       'resolve' => $this->missing('change_issue_status'),
       'close' => $related ? null : 'You are not allowed to close this issue',
       'reopen' => !$related ? 'You are not allowed to reopen this issue' : ($this->policy->mayComment() ? null : 'Permission required: comment_issue'),

@@ -109,7 +109,7 @@ class SettingsValidator
       'default_language', 'alert_autoclose_delay', 'timezone', 'matomo_url', 'matomo_siteid', 'color_mode', 'font',
       'default_product_id', 'support_email', 'attachment_max_size', 'attachment_max_count', 'attachment_max_total_size',
       'rate_limit_issues', 'rate_limit_comments', 'notification_retention_days', 'notification_poll_interval',
-      'temp_upload_cleanup_hours', 'audit_retention_days', 'lic_expiry_warning',
+      'temp_upload_cleanup_hours', 'indentation', 'audit_retention_days', 'lic_expiry_warning',
       'provider_contact', 'provider_phone', 'provider_email', 'provider_website', 'admin_page_size',
       'mailin_poll_interval', 'mailin_default_type', 'mailin_default_product', 'mailin_default_access',
       'mailin_unknown_sender', 'mailin_max_mails_per_run', 'mailin_max_body_size', 'mailin_hourly_limit',
@@ -155,6 +155,8 @@ class SettingsValidator
       'notification_retention_days' => self::integer($value, 1, 3650),
       'notification_poll_interval' => self::integer($value, 10, 3600),
       'temp_upload_cleanup_hours' => self::integer($value, 1, 168),
+      // Number of spaces to reformat fenced code blocks; 0 = off
+      'indentation' => in_array($value, ['0', '2', '3', '4'], true) ? null : 'must be one of 0, 2, 3, 4',
       // 0 keeps the audit log forever
       'audit_retention_days' => self::integer($value, 0, 3650),
       // Days before the license expires to warn the administrators; 0 = no warning

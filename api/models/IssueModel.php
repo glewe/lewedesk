@@ -479,7 +479,7 @@ class IssueModel
   //---------------------------------------------------------------------------
   /**
    * Locks the row of an issue (inside a transaction) and checks that it still is the issue the rules were asked
-   * about: status, assignee, access and deletion must not have changed meanwhile.
+   * about: status, resolution, assignee, access and deletion must not have changed meanwhile.
    *
    * @param array $facts The facts of the issue as checked (IssueActions::facts())
    *
@@ -498,7 +498,9 @@ class IssueModel
 
     $assignee = $row === false || $row['assignee_id'] === null ? null : (int)$row['assignee_id'];
     $expected = $facts['assignee_id'] === null ? null : (int)$facts['assignee_id'];
-    if ($row === false || (int)$row['status_id'] !== $facts['status_id'] || $assignee !== $expected || $row['access'] !== $facts['access'] || $row['deleted_at'] !== $facts['deleted_at']) {
+    $resolution = $row === false || $row['resolution_id'] === null ? null : (int)$row['resolution_id'];
+    $expectedResolution = $facts['resolution'] === null ? null : (int)$facts['resolution']['id'];
+    if ($row === false || (int)$row['status_id'] !== $facts['status_id'] || $resolution !== $expectedResolution || $assignee !== $expected || $row['access'] !== $facts['access'] || $row['deleted_at'] !== $facts['deleted_at']) {
       throw new IssueConflictException('The issue was changed by somebody else. Please reload the page.');
     }
 

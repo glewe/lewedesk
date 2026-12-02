@@ -201,6 +201,7 @@ INSERT IGNORE INTO settings (`key`, `value`) VALUES
 ('notification_retention_days', '90'),
 ('notification_poll_interval', '60'),
 ('temp_upload_cleanup_hours', '24'),
+('indentation', '0'),
 ('force_2fa', 'false'),
 ('allow_registration', 'true'),
 ('lic_expiry_warning', '30'),

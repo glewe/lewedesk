@@ -208,6 +208,12 @@
       "notification_poll_interval_desc": "Enter how often the browser checks for new notifications.",
       "temp_upload_cleanup_hours": "Temporary Upload Cleanup (Hours)",
       "temp_upload_cleanup_hours_desc": "Images that were uploaded while writing a new issue are deleted after this many hours if the issue was never saved.",
+      "indentation": "Indentation",
+      "indentation_desc": "Automatically reformat the indentation of multiline code sections with language reference (e.g. starting with '```php').",
+      "indentation_off": "Off",
+      "indentation_2": "2 spaces",
+      "indentation_3": "3 spaces",
+      "indentation_4": "4 spaces",
       "lic_expiry_warning": "Expiry Warning (Days)",
       "lic_expiry_warning_desc": "Enter how many days before the license expires administrators are warned with a banner on every page. Enter 0 for no warning.",
       "provider_contact": "Contact",
@@ -1119,6 +1125,7 @@
     "names": {
       "edit": "Edit",
       "respond": "Respond",
+      "transition": "Transition",
       "resolve": "Resolve",
       "close": "Close",
       "reopen": "Reopen",
@@ -1134,6 +1141,7 @@
     "fields": {
       "comment": "Comment",
       "comment_optional": "Comment (optional)",
+      "status": "Status",
       "resolution": "Resolution",
       "assignee": "Assignee",
       "access": "Access",
@@ -1142,6 +1150,7 @@
       "internal_desc": "Only the support team can see an internal comment. An internal comment does not change the status."
     },
     "placeholders": {
+      "status": "Select a status...",
       "resolution": "Select a resolution...",
       "assignee": "Select an Agent...",
       "access": "Select the new access...",
@@ -1153,6 +1162,11 @@
         "title": "Respond",
         "text": "Your response is added as a comment. The status changes to show who is expected to answer next.",
         "submit": "Respond"
+      },
+      "transition": {
+        "title": "Transition issue",
+        "text": "Select the new status and the Agent who takes care of the issue. A status of the category Done needs a resolution, which is kept from the current one.",
+        "submit": "Transition"
       },
       "resolve": {
         "title": "Resolve issue",
@@ -1188,6 +1202,7 @@
     },
     "validation": {
       "comment_required": "Please enter a comment.",
+      "status_required": "Please select a status.",
       "resolution_required": "Please select a resolution.",
       "assignee_required": "Please select an Agent.",
       "access_required": "Please select the new access.",
@@ -1195,6 +1210,7 @@
     },
     "done": {
       "respond": "Your response was added.",
+      "transition": "The issue was transitioned.",
       "resolve": "The issue was resolved.",
       "close": "The issue was closed.",
       "reopen": "The issue was reopened.",

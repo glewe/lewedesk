@@ -206,6 +206,12 @@
       "notification_poll_interval_desc": "Indiquez à quelle fréquence le navigateur vérifie la présence de nouvelles notifications.",
       "temp_upload_cleanup_hours": "Nettoyage des envois temporaires (heures)",
       "temp_upload_cleanup_hours_desc": "Les images envoyées lors de la rédaction d'un nouveau ticket sont supprimées après ce nombre d'heures si le ticket n'a jamais été enregistré.",
+      "indentation": "Indentation",
+      "indentation_desc": "Reformate automatiquement l'indentation des blocs de code multilignes avec référence de langage (par exemple commençant par '```php').",
+      "indentation_off": "Désactivé",
+      "indentation_2": "2 espaces",
+      "indentation_3": "3 espaces",
+      "indentation_4": "4 espaces",
       "lic_expiry_warning": "Avertissement d'expiration (jours)",
       "lic_expiry_warning_desc": "Indiquez combien de jours avant l'expiration de la licence les administrateurs sont avertis par une bannière sur chaque page. Saisissez 0 pour ne pas avertir.",
       "provider_contact": "Contact",
@@ -1119,6 +1125,7 @@
     "names": {
       "edit": "Modifier",
       "respond": "Répondre",
+      "transition": "Transition",
       "resolve": "Résoudre",
       "close": "Fermer",
       "reopen": "Rouvrir",
@@ -1134,6 +1141,7 @@
     "fields": {
       "comment": "Commentaire",
       "comment_optional": "Commentaire (facultatif)",
+      "status": "Statut",
       "resolution": "Résolution",
       "assignee": "Assigné à",
       "access": "Accès",
@@ -1142,6 +1150,7 @@
       "product": "Nouveau produit"
     },
     "placeholders": {
+      "status": "Sélectionnez un statut...",
       "resolution": "Sélectionnez une résolution...",
       "assignee": "Sélectionnez un agent...",
       "access": "Sélectionnez le nouvel accès...",
@@ -1153,6 +1162,11 @@
         "title": "Répondre",
         "text": "Votre réponse est ajoutée sous forme de commentaire. Le statut change pour indiquer qui doit répondre ensuite.",
         "submit": "Répondre"
+      },
+      "transition": {
+        "title": "Changer le statut du ticket",
+        "text": "Sélectionnez le nouveau statut et l'agent qui prend en charge le ticket. Un statut de la catégorie Terminé nécessite une résolution ; la résolution actuelle est conservée.",
+        "submit": "Changer le statut"
       },
       "resolve": {
         "title": "Résoudre le ticket",
@@ -1188,6 +1202,7 @@
     },
     "validation": {
       "comment_required": "Veuillez saisir un commentaire.",
+      "status_required": "Veuillez sélectionner un statut.",
       "resolution_required": "Veuillez sélectionner une résolution.",
       "assignee_required": "Veuillez sélectionner un agent.",
       "access_required": "Veuillez sélectionner le nouvel accès.",
@@ -1195,6 +1210,7 @@
     },
     "done": {
       "respond": "Votre réponse a été ajoutée.",
+      "transition": "Le statut du ticket a été modifié.",
       "resolve": "Le ticket a été résolu.",
       "close": "Le ticket a été fermé.",
       "reopen": "Le ticket a été rouvert.",

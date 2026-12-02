@@ -2,6 +2,16 @@
 
 All notable changes of LeweDesk. The newest version is first.
 
+## 1.1.5 (2026-12-02)
+
+Improvement release.
+
+### Features
+
+- Add syntaxc highlighting to code sections in description and comments
+- Add automatic indentation option to issue config in system settings
+- Add 'Transition' action to Action dropdown
+
 ## 1.1.4 (2026-11-26)
 
 Improvement release.

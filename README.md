@@ -41,7 +41,7 @@ LeweDesk is a PHP and MySQL application that runs on ordinary web hosting: copy 
 | What | Needed |
 |---|---|
 | Web server | Apache 2.4 with `mod_rewrite` (nginx works too) |
-| PHP | 8.1 or newer with `pdo_mysql`, `mbstring`, `openssl`, `curl`, `json`, `ctype` |
+| PHP | 8.2 or newer with `pdo_mysql`, `mbstring`, `openssl`, `curl`, `json`, `ctype` |
 | Database | MySQL 8 or MariaDB 10.5+ |
 | Mail | Optional SMTP server for notifications and password reset |
 

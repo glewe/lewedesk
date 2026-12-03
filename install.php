@@ -15,7 +15,7 @@ declare(strict_types=1);
  * when the application cannot start yet (for example because there is no .env file).
  */
 
-const MIN_PHP = '8.1.0';
+const MIN_PHP = '8.2.0';
 
 $root = __DIR__;
 $lockFile = $root . '/install.lock';

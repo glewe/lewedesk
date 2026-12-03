@@ -7,7 +7,7 @@ This guide takes you from the downloaded files to a running LeweDesk. The user a
 | What | Needed |
 |---|---|
 | Web server | Apache 2.4 with `mod_rewrite` and `AllowOverride All` for the LeweDesk folder (the `.htaccess` files do the work). nginx works too, see [nginx](#nginx). |
-| PHP | 8.1 or newer with the extensions `pdo_mysql`, `mbstring`, `openssl`, `curl`, `json` and `ctype`. The extension `ldap` is only needed for LDAP login. |
+| PHP | 8.2 or newer with the extensions `pdo_mysql`, `mbstring`, `openssl`, `curl`, `json` and `ctype`. The extension `ldap` is only needed for LDAP login. |
 | Database | MySQL 8 or MariaDB 10.5+ (a database with the character set `utf8mb4`) |
 | Mail (optional) | An SMTP server for notifications and password reset emails |
 

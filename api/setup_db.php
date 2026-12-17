@@ -12,6 +12,7 @@ require_once __DIR__ . '/utils/EnvLoader.php';
 require_once __DIR__ . '/config/Database.php';
 
 use App\Utils\EnvLoader;
+use App\Utils\TablePrefix;
 use App\Config\Database;
 
 // Load environment variables
@@ -36,6 +37,7 @@ try {
     }
 
     $sql = file_get_contents($sqlFile);
+    $sql = TablePrefix::schema($sql, (string)($_ENV['DB_PREFIX'] ?? ''));
     
     echo "Executing SQL from db_init.sql...\n";
     

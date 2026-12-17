@@ -11,8 +11,8 @@ declare(strict_types=1);
  *
  * Delete this file after the installation (the result page has a button for it). See INSTALL.md.
  *
- * Self-contained on purpose: no Composer, no libraries, and no dependency on the application code, so it also runs
- * when the application cannot start yet (for example because there is no .env file).
+ * It uses no Composer or libraries. When the PHP version check passes it includes the dependency-free table-prefix
+ * helper and the PDO wrapper, so the schema is created exactly as the application will query it.
  */
 
 const MIN_PHP = '8.2.0';
@@ -152,17 +152,19 @@ function checkRewrite(string $root, string $appUrl): string
 /**
  * Runs an SQL file with several statements and reports the first error.
  *
- * @param PDO    $pdo  The connection (exceptions on)
- * @param string $file The file
+ * @param PDO    $pdo    The connection (exceptions on)
+ * @param string $file   The file
+ * @param string $prefix The table prefix
  *
  * @return void
  */
-function runSqlFile(PDO $pdo, string $file): void
+function runSqlFile(PDO $pdo, string $file, string $prefix): void
 {
   $sql = file_get_contents($file);
   if ($sql === false || trim($sql) === '') {
     throw new RuntimeException('Cannot read ' . basename($file));
   }
+  $sql = \App\Utils\TablePrefix::schema($sql, $prefix);
   // The statements are sent in one go; nextRowset() makes PHP raise the error of a later statement
   $stmt = $pdo->query($sql);
   do {
@@ -229,7 +231,7 @@ function buildEnv(array $v): string
     . "# Keep this file private. Optional settings (LDAP, OIDC, ...) are described in .env.example.\n"
     . "# Do not put comments on the same line as a value.\n\n"
     . "# APP\nAPP_NAME=LeweDesk\nAPP_ENV=production\nAPP_URL=" . envValue($v['app_url']) . "\n\n"
-    . "# DATABASE\nDB_HOST=" . envValue($v['db_host']) . "\nDB_PORT=" . envValue($v['db_port']) . "\nDB_NAME=" . envValue($v['db_name']) . "\nDB_USER=" . envValue($v['db_user']) . "\nDB_PASS=" . envValue($v['db_pass']) . "\n\n"
+    . "# DATABASE\nDB_HOST=" . envValue($v['db_host']) . "\nDB_PORT=" . envValue($v['db_port']) . "\nDB_NAME=" . envValue($v['db_name']) . "\nDB_PREFIX=" . envValue($v['db_prefix']) . "\nDB_USER=" . envValue($v['db_user']) . "\nDB_PASS=" . envValue($v['db_pass']) . "\n\n"
     . "# SECURITY\nSESSION_EXPIRATION=7200\n\n"
     . "# MAIL (SMTP; without MAIL_HOST no emails are sent)\n" . $mail . "\n"
     . "# TWO FACTOR AUTHENTICATION\n# Encrypts the TOTP secrets in the database. Do NOT change it once users have set up 2FA, and keep a backup of it.\n"
@@ -295,10 +297,16 @@ foreach ($checks as $c) {
   }
 }
 
+// These files use PHP 8.1+ syntax; only load them when the version check passed
+if (version_compare(PHP_VERSION, MIN_PHP, '>=')) {
+  require_once $root . '/api/utils/TablePrefix.php';
+  require_once $root . '/api/config/PrefixedPDO.php';
+}
+
 $existingEnv = readEnvFile($envFile);
 $defaults = [
   'db_host' => $existingEnv['DB_HOST'] ?? 'localhost', 'db_port' => $existingEnv['DB_PORT'] ?? '3306', 'db_name' => $existingEnv['DB_NAME'] ?? 'lewedesk',
-  'db_user' => $existingEnv['DB_USER'] ?? '', 'db_pass' => $existingEnv['DB_PASS'] ?? '',
+  'db_prefix' => $existingEnv['DB_PREFIX'] ?? '', 'db_user' => $existingEnv['DB_USER'] ?? '', 'db_pass' => $existingEnv['DB_PASS'] ?? '',
   'app_url' => $existingEnv['APP_URL'] ?? guessUrl(),
   'admin_email' => '', 'admin_pass' => '', 'admin_pass2' => '',
   'mail_host' => '', 'mail_port' => '587', 'mail_user' => '', 'mail_pass' => '', 'mail_from' => '',
@@ -333,11 +341,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   if (!preg_match('/^\d{1,5}$/', $in['db_port'])) {
     $errors[] = 'The database port must be a number.';
   }
+  if (class_exists(\App\Utils\TablePrefix::class) && !\App\Utils\TablePrefix::isValid($in['db_prefix'])) {
+    $errors[] = 'The table prefix must be empty or contain only letters, digits and underscores, must not start with a digit, and may be at most 32 characters.';
+  }
   if (!preg_match('#^https?://[^\s"\']+$#i', $in['app_url'])) {
     $errors[] = 'The application address must start with http:// or https://.';
   }
   $in['app_url'] = rtrim($in['app_url'], '/');
-  foreach (['db_host', 'db_name', 'db_user', 'db_pass', 'app_url', 'mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_from'] as $k) {
+  foreach (['db_host', 'db_name', 'db_prefix', 'db_user', 'db_pass', 'app_url', 'mail_host', 'mail_port', 'mail_user', 'mail_pass', 'mail_from'] as $k) {
     if (preg_match('/[\r\n]/', $in[$k])) {
       $errors[] = 'Line breaks are not allowed in the settings.';
       break;
@@ -369,11 +380,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   $pdo = null;
   if (!$errors) {
     try {
-      $pdo = new PDO(
+      $pdo = new \App\Config\PrefixedPDO(
         'mysql:host=' . $in['db_host'] . ';port=' . $in['db_port'] . ';dbname=' . $in['db_name'] . ';charset=utf8mb4',
         $in['db_user'],
         $in['db_pass'],
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8]
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 8],
+        $in['db_prefix']
       );
     } catch (PDOException $e) {
       $errors[] = 'The database connection failed: ' . $e->getMessage() . ' (Is the database created and does the user have all rights on it?)';
@@ -383,7 +395,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   // Existing LeweDesk tables
   $fresh = true;
   if ($pdo && !$errors) {
-    $existing = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'")->fetchColumn();
+    $usersTable = \App\Utils\TablePrefix::table('users', $in['db_prefix']);
+    $existing = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = " . $pdo->quote($usersTable))->fetchColumn();
     if ($existing > 0) {
       $fresh = false;
       if (!$overwrite) {
@@ -396,12 +409,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   if ($pdo && !$errors) {
     set_time_limit(300);
     try {
-      runSqlFile($pdo, $initSql);
+      runSqlFile($pdo, $initSql, $in['db_prefix']);
       $sampleDone = false;
       if ($withSamples) {
         foreach ($sampleSql as $file) {
           if (is_readable($file)) {
-            runSqlFile($pdo, $file);
+            runSqlFile($pdo, $file, $in['db_prefix']);
             $sampleDone = true;
           }
         }
@@ -505,6 +518,8 @@ $body .= '<form method="post" autocomplete="off"><input type="hidden" name="csrf
   . '<div class="card"><h2>2. Database</h2><p class="muted">Create an empty database with the character set utf8mb4 and a user with all rights on it before you continue (see INSTALL.md).</p>'
   . '<div class="row"><div><label for="db_host">Host</label>' . $f('db_host', 'text', 'required') . '</div><div><label for="db_port">Port</label>' . $f('db_port', 'text', 'required inputmode="numeric"') . '</div></div>'
   . '<label for="db_name">Database name</label>' . $f('db_name', 'text', 'required')
+  . '<label for="db_prefix">Table prefix (optional)</label>' . $f('db_prefix', 'text', 'maxlength="32"')
+  . '<div class="muted">Leave empty for a normal installation. A prefix such as <code>lewedesk_</code> lets several installations share one database.</div>'
   . '<div class="row"><div><label for="db_user">User</label>' . $f('db_user', 'text', 'required') . '</div><div><label for="db_pass">Password</label>' . $f('db_pass', 'password', 'autocomplete="new-password"') . '</div></div>'
   . '<label class="check"><input type="checkbox" name="overwrite" value="1"' . (!empty($_POST['overwrite']) ? ' checked' : '') . '><span>Use the existing database if it already contains LeweDesk tables (missing tables are added, existing data is kept).</span></label>'
   . '</div>'

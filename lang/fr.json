@@ -965,7 +965,9 @@
       "failed": "{count} ticket(s) n'ont pas pu être modifiés."
     },
     "list": {
-      "empty": "Aucun ticket trouvé."
+      "empty": "Aucun ticket trouvé.",
+      "expand": "Agrandir la carte",
+      "collapse": "Réduire la carte"
     },
     "filters": {
       "all_status": "Tous les statuts",

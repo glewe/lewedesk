@@ -2,6 +2,23 @@
 
 All notable changes of LeweDesk. The newest version is first.
 
+## 1.1.6 (2026-12-17)
+
+Improvement and bugfix release.
+
+### Features
+
+- Add optional database table prefix (`DB_PREFIX`) for installations that share one database
+
+### Improvements
+
+- Use gradient background colors for the dashboard KPI cards
+- Allow expanding the issue list cards to full width
+
+### Bug fixes
+
+- Fix Matomo tracking feature
+
 ## 1.1.5 (2026-12-02)
 
 Improvement release.

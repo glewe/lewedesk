@@ -23,13 +23,14 @@
   <meta name="robots" content="noindex, nofollow">
 
 
-  <script type="module" crossorigin src="./assets/js/dashboard-5DkxZy7X.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/js/fonts-Df1B-Zry.js">
+  <script type="module" crossorigin src="./assets/js/dashboard-g_IhALSF.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/js/fonts-ZUm912YB.js">
   <link rel="modulepreload" crossorigin href="./assets/js/issue-key-C-pF9m5h.js">
-  <link rel="modulepreload" crossorigin href="./assets/js/main-Di2Uh_O4.js">
-  <link rel="modulepreload" crossorigin href="./assets/js/issue-ui-UU-Es1CL.js">
-  <link rel="modulepreload" crossorigin href="./assets/js/issue-history-DYm8zviL.js">
-  <link rel="stylesheet" crossorigin href="./assets/css/fonts-CwzmZrzN.css">
+  <link rel="modulepreload" crossorigin href="./assets/js/matomo-Bq_FQYS5.js">
+  <link rel="modulepreload" crossorigin href="./assets/js/main-oP24e0rS.js">
+  <link rel="modulepreload" crossorigin href="./assets/js/issue-ui-CouJvhpk.js">
+  <link rel="modulepreload" crossorigin href="./assets/js/issue-history-CKuRtgTL.js">
+  <link rel="stylesheet" crossorigin href="./assets/css/fonts-D5EDejkd.css">
 </head>
 <body>
   <div class="sidebar sidebar-dark sidebar-fixed" id="sidebar">
@@ -363,34 +364,34 @@
 <div id="dashboard" class="d-none">
   <div class="row g-3 mb-4">
     <div class="col-6 col-xl-3">
-      <a href="issues.html" class="card h-100 text-decoration-none">
+      <a href="issues.html" class="card dash-kpi dash-kpi-primary h-100 text-decoration-none">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-circle fs-1 text-primary"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-open">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.tiles.open">Open issues</div></div>
+          <i class="bi bi-circle dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-open">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.tiles.open">Open issues</div></div>
         </div>
       </a>
     </div>
     <div class="col-6 col-xl-3">
-      <a href="issues.html?view=assigned" class="card h-100 text-decoration-none">
+      <a href="issues.html?view=assigned" class="card dash-kpi dash-kpi-info h-100 text-decoration-none">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-person-check fs-1 text-info"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-assigned">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.tiles.assigned">Assigned to me</div></div>
+          <i class="bi bi-person-check dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-assigned">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.tiles.assigned">Assigned to me</div></div>
         </div>
       </a>
     </div>
     <div class="col-6 col-xl-3">
-      <a href="issues.html?view=unassigned" class="card h-100 text-decoration-none">
+      <a href="issues.html?view=unassigned" class="card dash-kpi dash-kpi-warning h-100 text-decoration-none">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-person-dash fs-1 text-warning"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-unassigned">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.tiles.unassigned">Unassigned</div></div>
+          <i class="bi bi-person-dash dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-unassigned">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.tiles.unassigned">Unassigned</div></div>
         </div>
       </a>
     </div>
     <div class="col-6 col-xl-3">
-      <a href="issues.html?view=done" class="card h-100 text-decoration-none">
+      <a href="issues.html?view=done" class="card dash-kpi dash-kpi-success h-100 text-decoration-none">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-check-circle fs-1 text-success"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-resolved">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.tiles.resolved">Resolved (7 days)</div></div>
+          <i class="bi bi-check-circle dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-resolved">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.tiles.resolved">Resolved (7 days)</div></div>
         </div>
       </a>
     </div>
@@ -399,29 +400,29 @@
   <!-- SLA: only for the holders of view_sla while the license has the feature (dashboard.js shows it when the API sends "sla") -->
   <div class="row g-3 mb-4 d-none" id="sla-tiles">
     <div class="col-md-4">
-      <a href="issues.html?view=sla_breached" class="card h-100 text-decoration-none" id="sla-tile-breached-link">
+      <a href="issues.html?view=sla_breached" class="card dash-kpi dash-kpi-danger h-100 text-decoration-none" id="sla-tile-breached-link">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-x-octagon fs-1 text-danger"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-sla-breached">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.sla.breached">SLA breached</div></div>
+          <i class="bi bi-x-octagon dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-sla-breached">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.sla.breached">SLA breached</div></div>
         </div>
       </a>
     </div>
     <div class="col-md-4">
-      <a href="issues.html?sla_state=at_risk" class="card h-100 text-decoration-none" id="sla-tile-at-risk-link">
+      <a href="issues.html?sla_state=at_risk" class="card dash-kpi dash-kpi-warning h-100 text-decoration-none" id="sla-tile-at-risk-link">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-exclamation-triangle fs-1 text-warning"></i>
-          <div><div class="fs-3 fw-semibold lh-1" id="tile-sla-at-risk">&ndash;</div><div class="text-body-secondary small mt-1" data-i18n="dashboard_page.sla.at_risk">SLA at risk</div></div>
+          <i class="bi bi-exclamation-triangle dash-kpi-icon fs-1"></i>
+          <div><div class="fs-3 fw-semibold lh-1" id="tile-sla-at-risk">&ndash;</div><div class="small mt-1" data-i18n="dashboard_page.sla.at_risk">SLA at risk</div></div>
         </div>
       </a>
     </div>
     <div class="col-md-4">
-      <a href="sla-reports.html" class="card h-100 text-decoration-none" id="sla-tile-compliance-link">
+      <a href="sla-reports.html" class="card dash-kpi dash-kpi-success h-100 text-decoration-none" id="sla-tile-compliance-link">
         <div class="card-body d-flex align-items-center gap-3">
-          <i class="bi bi-graph-up fs-1 text-success"></i>
+          <i class="bi bi-graph-up dash-kpi-icon fs-1"></i>
           <div>
             <div class="fs-3 fw-semibold lh-1" id="tile-sla-compliance">&ndash;</div>
-            <div class="text-body-secondary small mt-1"><span data-i18n="dashboard_page.sla.compliance">SLA compliance</span> <span id="tile-sla-days"></span></div>
-            <div class="text-body-secondary small" id="tile-sla-metrics"></div>
+            <div class="small mt-1"><span data-i18n="dashboard_page.sla.compliance">SLA compliance</span> <span id="tile-sla-days"></span></div>
+            <div class="small" id="tile-sla-metrics"></div>
           </div>
         </div>
       </a>
@@ -498,7 +499,7 @@
       <div class="container-fluid h-100 d-flex align-items-center">
         <div class="flex-fill">&copy; 2026 by <a href="https://lewe.com" class="text-decoration-none">Lewe Labs</a>.</div>
         <div class="flex-fill text-center"><a href="privacy.html" class="text-decoration-none" data-i18n="header.privacy">Privacy Policy</a> &middot; <a href="imprint.html" class="text-decoration-none" data-i18n="header.imprint">Imprint</a></div>
-        <div class="flex-fill text-end">Powered by <i class="bi bi-ticket-perforated logo-gradient mx-1" aria-hidden="true"></i><a href="https://lewedesk.lewe.com" class="text-decoration-none" target="_blank" rel="noopener">Lewe<strong>Desk</strong></a> 1.1.5.250</div>
+        <div class="flex-fill text-end">Powered by <i class="bi bi-ticket-perforated logo-gradient mx-1" aria-hidden="true"></i><a href="https://lewedesk.lewe.com" class="text-decoration-none" target="_blank" rel="noopener">Lewe<strong>Desk</strong></a> 1.1.6.264</div>
       </div>
     </footer>
   </div>

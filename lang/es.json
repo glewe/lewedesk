@@ -965,7 +965,9 @@
       "failed": "No se pudieron modificar {count} incidencia(s)."
     },
     "list": {
-      "empty": "No se encontraron incidencias."
+      "empty": "No se encontraron incidencias.",
+      "expand": "Expandir tarjeta",
+      "collapse": "Contraer tarjeta"
     },
     "filters": {
       "all_status": "Todos los estados",

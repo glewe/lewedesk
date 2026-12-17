@@ -965,7 +965,9 @@
       "failed": "{count} issue(s) could not be changed."
     },
     "list": {
-      "empty": "No issues found."
+      "empty": "No issues found.",
+      "expand": "Expand card",
+      "collapse": "Collapse card"
     },
     "filters": {
       "all_status": "All status",

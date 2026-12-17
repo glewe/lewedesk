@@ -965,7 +965,9 @@
       "failed": "{count} Issue(s) konnten nicht geändert werden."
     },
     "list": {
-      "empty": "Keine Issues gefunden."
+      "empty": "Keine Issues gefunden.",
+      "expand": "Karte erweitern",
+      "collapse": "Karte verkleinern"
     },
     "filters": {
       "all_status": "Alle Status",

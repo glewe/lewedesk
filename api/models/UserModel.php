@@ -131,6 +131,20 @@ class UserModel
 
   //---------------------------------------------------------------------------
   /**
+   * Marks the email address of a user as verified (accounts created by an administrator count as verified).
+   *
+   * @param int $userId The user id
+   *
+   * @return void
+   */
+  public function markEmailVerified(int $userId): void
+  {
+    $this->db->prepare("UPDATE users SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = :id")
+      ->execute(['id' => $userId]);
+  }
+
+  //---------------------------------------------------------------------------
+  /**
    * Gives a user a role by its name (nothing happens if the user has it already or the role does not exist).
    *
    * @param int    $userId   The user id

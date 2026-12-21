@@ -132,6 +132,8 @@ class UserController
     $id = $this->audit->transaction(function () use ($username, $data, $hash): int {
       $this->model->create(['username' => $username, 'password' => $hash, 'email' => $data['email'], 'first_name' => $data['first_name'], 'last_name' => $data['last_name']]);
       $id = (int)$this->model->findByUsername($username)['id'];
+      // An account an administrator creates counts as verified (no confirmation mail)
+      $this->model->markEmailVerified($id);
       $this->model->update($id, ['password' => null] + $data, $this->actorId);
       $this->audit->log('user.created', null, 'user', $id, $username, null, ['email' => $data['email']]);
       return $id;

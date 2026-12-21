@@ -27,6 +27,7 @@ final class TablePrefix
     'auth_tokens',
     'comments',
     'custom_views',
+    'email_verifications',
     'github_commit_cache',
     'groups',
     'issue_history',

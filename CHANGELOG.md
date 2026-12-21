@@ -2,6 +2,19 @@
 
 All notable changes of LeweDesk. The newest version is first.
 
+## 1.1.7 (2026-12-21)
+
+Feature and bugfix release.
+
+### Features
+
+- Add email verification for self-registered accounts (`verify_email` setting); new accounts confirm their address via an emailed link before they can log in
+- Add blocking of Tor exit nodes for API requests (`block_tor` setting); the Tor Project exit list is downloaded daily and cached
+
+### Bug fixes
+
+- Fix `allow_registration` being reset to `true` by the database import
+
 ## 1.1.6 (2026-12-17)
 
 Improvement and bugfix release.

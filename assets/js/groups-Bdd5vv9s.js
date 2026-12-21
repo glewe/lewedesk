@@ -1,0 +1,1 @@
+import"./fonts-ZUm912YB.js";import{i}from"./entity-list-jwi-uAO6.js";import"./main-Tqmb5bQ_.js";import"./dataTables.bootstrap5.min-CXK73DxY.js";import"./select.bootstrap5.min-Cs5d0pye.js";import"./issue-key-C-pF9m5h.js";import"./matomo-Bq_FQYS5.js";i("groups","group-edit.html");

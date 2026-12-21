@@ -33,6 +33,7 @@ require_once __DIR__ . '/services/MailOutbox.php';
 require_once __DIR__ . '/services/NotificationMail.php';
 require_once __DIR__ . '/models/AttachmentModel.php';
 require_once __DIR__ . '/models/GitHubCommitCacheModel.php';
+require_once __DIR__ . '/services/TorBlocklist.php';
 require_once __DIR__ . '/services/AttachmentStorage.php';
 require_once __DIR__ . '/services/NotificationService.php';
 require_once __DIR__ . '/services/SlaService.php';
@@ -68,6 +69,7 @@ use App\Services\NotificationMail;
 use App\Services\NotificationService;
 use App\Services\OidcService;
 use App\Services\SlaNotifier;
+use App\Services\TorBlocklist;
 use App\Utils\EnvLoader;
 use App\Utils\IssueConfig;
 use App\Utils\MailInConfig;
@@ -105,7 +107,7 @@ try {
 
   $attachments = new AttachmentModel($pdo, new IssueVisibility($auth, false));
   $storage = new AttachmentStorage(dirname(__DIR__) . '/uploads/attachments');
-  $done = (new Housekeeping($outbox, $service, $attachments, $storage, $config, $audit, dirname(__DIR__) . '/uploads/.housekeeping', new MailInboxModel($pdo), new SlaNotifier($pdo, $service), new GitHubCommitCacheModel($pdo)))->run();
+  $done = (new Housekeeping($outbox, $service, $attachments, $storage, $config, $audit, dirname(__DIR__) . '/uploads/.housekeeping', new MailInboxModel($pdo), new SlaNotifier($pdo, $service), new GitHubCommitCacheModel($pdo), new TorBlocklist(dirname(__DIR__) . '/uploads/.tor-exit-list')))->run();
 
   // Email to ticket: reads the support mailbox now (nothing happens when MAILIN_YES is not 1 or the license does not allow it)
   $inbound = InboundMailService::create($pdo, $settings, $_ENV, $service, $notificationMail, $outbox, $audit, static fn(): bool => $licenseFeatures->allows('mail_in'), static fn(): bool => (new AuthPolicy(new LdapService($_ENV), new OidcService($_ENV, $pdo)))->isEnabled(), dirname(__DIR__));

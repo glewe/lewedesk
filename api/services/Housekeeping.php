@@ -32,7 +32,8 @@ class Housekeeping
     private readonly string $stampFile,
     private readonly ?MailInboxModel $mailInbox = null,
     private readonly ?SlaNotifier $sla = null,
-    private readonly ?GitHubCommitCacheModel $githubCache = null
+    private readonly ?GitHubCommitCacheModel $githubCache = null,
+    private readonly ?TorBlocklist $torBlocklist = null
   ) {
   }
 
@@ -141,6 +142,13 @@ class Housekeeping
       $this->githubCache?->purge();
     } catch (\Throwable $e) {
       error_log('GitHub commit cache purge failed: ' . $e->getMessage());
+    }
+
+    // The list of Tor exit nodes (downloaded when it is older than a day); a failure keeps the old list
+    try {
+      $this->torBlocklist?->refreshIfStale();
+    } catch (\Throwable $e) {
+      error_log('Tor exit list refresh failed: ' . $e->getMessage());
     }
 
     return ['sent' => $sent, 'notifications' => $deleted['notifications'], 'mails' => $deleted['mails'], 'uploads' => count($stored), 'audit' => $audit, 'sla' => $sla];

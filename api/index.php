@@ -25,6 +25,8 @@ require_once __DIR__ . '/services/AuthService.php';
 require_once __DIR__ . '/services/AuditLog.php';
 require_once __DIR__ . '/services/MailService.php';
 require_once __DIR__ . '/models/PasswordResetModel.php';
+require_once __DIR__ . '/models/EmailVerificationModel.php';
+require_once __DIR__ . '/services/TorBlocklist.php';
 require_once __DIR__ . '/models/SettingsModel.php';
 require_once __DIR__ . '/models/EntityModel.php';
 require_once __DIR__ . '/controllers/EntityController.php';
@@ -103,6 +105,8 @@ use App\Services\AuditLog;
 use App\Services\AuthService;
 use App\Services\MailService;
 use App\Models\PasswordResetModel;
+use App\Models\EmailVerificationModel;
+use App\Services\TorBlocklist;
 use App\Models\SettingsModel;
 use App\Services\LicenseService;
 use App\Services\LicenseFeatures;
@@ -263,6 +267,15 @@ try {
   }
   if (empty($path)) $path = '/';
 
+  // Tor exit nodes are denied the API when block_tor is on (docs/_docs/AUTH_HARDENING.md). The check reads the cached
+  // list only (refreshed by the housekeeping); only REMOTE_ADDR is trusted, forwarding headers can be forged.
+  $torBlocklist = new TorBlocklist(dirname(__DIR__) . '/uploads/.tor-exit-list');
+  if (($allSettings['block_tor'] ?? 'true') !== 'false' && $torBlocklist->isBlocked((string)($_SERVER['REMOTE_ADDR'] ?? ''))) {
+    http_response_code(403);
+    echo json_encode(['status' => 'error', 'message' => 'Access from Tor exit nodes is not allowed.']);
+    exit;
+  }
+
   // Maintenance mode: only administrators may use the API. Login, logout, the session check,
   // the public settings and the avatar images stay reachable.
   $maintenance = ($allSettings['under_maintenance'] ?? 'false') === 'true';
@@ -323,7 +336,7 @@ try {
   $attachmentStorage = new AttachmentStorage(dirname(__DIR__) . '/uploads/attachments');
 
   // No cron job needed: after the response the periodic cleanup runs when it is due (mail retry, retention, old uploads)
-  $housekeeping = new Housekeeping($mailOutbox, $notifier, $attachmentModel, $attachmentStorage, $issueConfig, $audit, dirname(__DIR__) . '/uploads/.housekeeping', new MailInboxModel($pdo), new SlaNotifier($pdo, $notifier), new GitHubCommitCacheModel($pdo));
+  $housekeeping = new Housekeeping($mailOutbox, $notifier, $attachmentModel, $attachmentStorage, $issueConfig, $audit, dirname(__DIR__) . '/uploads/.housekeeping', new MailInboxModel($pdo), new SlaNotifier($pdo, $notifier), new GitHubCommitCacheModel($pdo), $torBlocklist);
   register_shutdown_function(static function () use ($mailOutbox, $housekeeping, $mailInbound): void {
     // Under PHP-FPM the client gets the response now; the mail server is talked to afterwards
     ignore_user_abort(true);
@@ -772,7 +785,7 @@ try {
     case '/auth/login':
       // Wrong passwords are counted per client address; a blocked address gets 429 before any password is checked
       throttleAuth($authThrottle, AuthThrottle::LOGIN, false);
-      handleLogin($userModel, $auth, $maintenance, $twoFactor, $audit, $ldap, $oidc, $license);
+      handleLogin($userModel, $auth, $maintenance, $twoFactor, $audit, $ldap, $oidc, $license, ($allSettings['verify_email'] ?? 'true') !== 'false');
       if (http_response_code() === 401) {
         $authThrottle->record(AuthThrottle::LOGIN, $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
       }
@@ -836,7 +849,16 @@ try {
       if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$licenseFeatures->allows('self_register')) {
         sendLicenseLimit(LicenseFeatures::MESSAGE_FEATURE);
       }
-      handleRegister($userModel, $audit, $authPolicy, ($allSettings['allow_registration'] ?? 'true') !== 'false');
+      handleRegister($userModel, new EmailVerificationModel($pdo), $audit, $authPolicy, new MailService((string)($allSettings['application_name'] ?? '')), $allSettings, ($allSettings['allow_registration'] ?? 'true') !== 'false');
+      break;
+
+    case '/auth/verify-email':
+      handleVerifyEmail(new EmailVerificationModel($pdo), $userModel, $audit, $authPolicy);
+      break;
+
+    case '/auth/resend-verification':
+      throttleAuth($authThrottle, AuthThrottle::VERIFY, true);
+      handleResendVerification($userModel, new EmailVerificationModel($pdo), new MailService((string)($allSettings['application_name'] ?? '')), $allSettings, $audit, $authPolicy);
       break;
 
     case '/auth/reset-password':
@@ -868,16 +890,20 @@ try {
 
 //---------------------------------------------------------------------------
 /**
- * Handles the registration request.
+ * Handles the registration request. With verify_email on, the account stays unverified and gets a verification link by
+ * mail; the user cannot log in before confirming it (see docs/AUTH_HARDENING.md).
  *
- * @param UserModel $userModel The user model
- * @param AuditLog  $audit     The audit log
- * @param AuthPolicy $ldap     Tells whether LDAP or OIDC is active
- * @param bool      $allowed   False when an administrator turned off self-registration (setting allow_registration)
+ * @param UserModel              $userModel         The user model
+ * @param EmailVerificationModel $verificationModel The verification token model
+ * @param AuditLog               $audit             The audit log
+ * @param AuthPolicy             $ldap              Tells whether LDAP or OIDC is active
+ * @param MailService            $mail              The mail service
+ * @param array                  $settings          The system settings
+ * @param bool                   $allowed           False when an administrator turned off self-registration (setting allow_registration)
  *
  * @return void
  */
-function handleRegister(UserModel $userModel, AuditLog $audit, AuthPolicy $ldap, bool $allowed = true): void
+function handleRegister(UserModel $userModel, EmailVerificationModel $verificationModel, AuditLog $audit, AuthPolicy $ldap, MailService $mail, array $settings, bool $allowed = true): void
 {
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -926,8 +952,17 @@ function handleRegister(UserModel $userModel, AuditLog $audit, AuthPolicy $ldap,
     return;
   }
 
-  // The account and its audit entry stand or fall together
-  $created = $audit->transaction(function () use ($userModel, $audit, $username, $email, $password): bool {
+  // Without working mail an unverified account could never log in: refuse before creating it
+  $verifyEmail = ($settings['verify_email'] ?? 'true') !== 'false';
+  if ($verifyEmail && !$mail->isConfigured()) {
+    http_response_code(503);
+    echo json_encode(['status' => 'error', 'message' => 'Registration is currently unavailable. Please try again later.']);
+    return;
+  }
+
+  // The account, its audit entry and (when needed) the verification token stand or fall together
+  $token = null;
+  $created = $audit->transaction(function () use ($userModel, $verificationModel, $audit, $username, $email, $password, $verifyEmail, &$token): bool {
     $done = $userModel->create([
       'username' => $username,
       'email' => $email,
@@ -937,19 +972,127 @@ function handleRegister(UserModel $userModel, AuditLog $audit, AuthPolicy $ldap,
     if ($new !== null) {
       // Without a role the account could not see or create any issue
       $userModel->assignRole((int)$new['id'], 'User');
+      if ($verifyEmail) {
+        $token = $verificationModel->create((int)$new['id'], 86400);
+      } else {
+        $userModel->markEmailVerified((int)$new['id']);
+      }
       // The new account registered itself: it is the actor
       $audit->log('user.created', ['id' => (int)$new['id'], 'username' => $username], 'user', (int)$new['id'], $username, null, ['email' => $email]);
     }
     return $done;
   });
 
-  if ($created) {
-    http_response_code(201);
-    echo json_encode(['status' => 'success', 'message' => 'Account created']);
-  } else {
+  if (!$created) {
     http_response_code(500);
     echo json_encode(['status' => 'error', 'message' => 'Failed to create account']);
+    return;
   }
+
+  if ($verifyEmail && is_string($token)) {
+    $baseUrl = mailBaseUrl($settings);
+    $link = $baseUrl . '/verify-email.html?token=' . $token;
+    $appName = trim((string)($settings['application_name'] ?? '')) ?: 'LeweDesk';
+    [$html, $text] = buildVerificationMail($appName, $baseUrl, $username, $link);
+    $mail->send($email, "$appName: Verify your email address", $html, $text);
+    http_response_code(201);
+    echo json_encode([
+      'status' => 'success',
+      'message' => 'Account created. Please check your email to verify your address before logging in.',
+      'verification_required' => true
+    ]);
+    return;
+  }
+
+  http_response_code(201);
+  echo json_encode(['status' => 'success', 'message' => 'Account created', 'verification_required' => false]);
+}
+
+//---------------------------------------------------------------------------
+/**
+ * Handles the email verification link: marks the address of the token's account as verified and consumes the token.
+ *
+ * @param EmailVerificationModel $verificationModel The verification token model
+ * @param UserModel              $userModel         The user model
+ * @param AuditLog               $audit             The audit log
+ * @param AuthPolicy             $ldap              Tells whether LDAP or OIDC is active
+ *
+ * @return void
+ */
+function handleVerifyEmail(EmailVerificationModel $verificationModel, UserModel $userModel, AuditLog $audit, AuthPolicy $ldap): void
+{
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['status' => 'error', 'message' => 'Method not allowed']);
+    return;
+  }
+
+  $input = json_decode(file_get_contents('php://input'), true) ?? [];
+  $token = (string)($input['token'] ?? '');
+  $userId = preg_match('/^[a-f0-9]{64}$/', $token) ? $verificationModel->findUserId($token) : null;
+  $profile = $userId !== null ? $userModel->getProfile($userId) : null;
+  // An LDAP or SSO account has no address to verify in LeweDesk; the answer is the same as for an unknown token
+  if ($profile === null || $ldap->usesExternal((string)$profile['username'])) {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'This verification link is invalid or has expired.']);
+    return;
+  }
+
+  $username = (string)$profile['username'];
+  $audit->transaction(function () use ($verificationModel, $audit, $userId, $username): void {
+    $verificationModel->complete($userId);
+    // The user proved the ownership of the mailbox with the link: the user is the actor
+    $audit->log('user.email_verified', ['id' => $userId, 'username' => $username], 'user', $userId, $username);
+  });
+  echo json_encode(['status' => 'success', 'message' => 'Your email address has been verified. You can now log in.']);
+}
+
+//---------------------------------------------------------------------------
+/**
+ * Sends a new verification link to an unverified account. The answer is identical whether the address exists, is
+ * already verified or belongs to an external account, so it does not tell who has an account.
+ *
+ * @param UserModel              $userModel         The user model
+ * @param EmailVerificationModel $verificationModel The verification token model
+ * @param MailService            $mail              The mail service
+ * @param array                  $settings          The system settings
+ * @param AuditLog               $audit             The audit log
+ * @param AuthPolicy             $ldap              Tells whether LDAP or OIDC is active
+ *
+ * @return void
+ */
+function handleResendVerification(UserModel $userModel, EmailVerificationModel $verificationModel, MailService $mail, array $settings, AuditLog $audit, AuthPolicy $ldap): void
+{
+  if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    echo json_encode(['status' => 'error', 'message' => 'Method not allowed']);
+    return;
+  }
+
+  $input = json_decode(file_get_contents('php://input'), true) ?? [];
+  $email = trim((string)($input['email'] ?? ''));
+
+  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Invalid email address']);
+    return;
+  }
+
+  // Nothing to confirm when verification is switched off or the address belongs to an external account
+  if (($settings['verify_email'] ?? 'true') !== 'false') {
+    $user = $userModel->findByEmail($email);
+    if ($user && empty($user['email_verified_at']) && !$ldap->usesExternal((string)$user['username'])) {
+      $token = $verificationModel->create((int)$user['id'], 86400);
+      $baseUrl = mailBaseUrl($settings);
+      $link = $baseUrl . '/verify-email.html?token=' . $token;
+      $appName = trim((string)($settings['application_name'] ?? '')) ?: 'LeweDesk';
+      [$html, $text] = buildVerificationMail($appName, $baseUrl, (string)$user['username'], $link);
+      $mail->send((string)$user['email'], "$appName: Verify your email address", $html, $text);
+      $audit->logQuiet('auth.email_verification_sent', ['id' => (int)$user['id'], 'username' => (string)$user['username']], 'user', (int)$user['id'], (string)$user['username']);
+    }
+  }
+
+  echo json_encode(['status' => 'success', 'message' => 'If the address belongs to an unverified account, a new verification link has been sent.']);
 }
 
 //---------------------------------------------------------------------------
@@ -1137,17 +1280,87 @@ function buildResetMail(string $appName, string $baseUrl, string $name, string $
 
 //---------------------------------------------------------------------------
 /**
+ * Builds the email verification email.
+ *
+ * @param string $appName The application name
+ * @param string $baseUrl The application URL
+ * @param string $name    The recipient's name
+ * @param string $link    The verification link
+ *
+ * @return array{0: string, 1: string} HTML and plain text body
+ */
+function buildVerificationMail(string $appName, string $baseUrl, string $name, string $link): array
+{
+  $e = static fn (string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
+
+  $title = $appName;
+  $icon = $baseUrl . '/assets/img/icons/app-icon-128.png';
+  $font = "font-family:'Poppins','Segoe UI',Helvetica,Arial,sans-serif;";
+
+  $html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">'
+    . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+    . '<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark">'
+    . '<title>' . $e($title) . '</title></head>'
+    . '<body style="margin:0;padding:0;background-color:#121212;' . $font . 'color:#dee2e6;">'
+    . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#121212;"><tr><td align="center" style="padding:32px 12px;">'
+    // Card
+    . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#1e1e1e;border:1px solid #333333;border-radius:8px;">'
+    // Header
+    . '<tr><td style="background-color:#212631;border-bottom:1px solid #323a49;border-radius:8px 8px 0 0;padding:20px 32px;">'
+    . '<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+    . '<td style="padding-right:14px;"><img src="' . $e($icon) . '" width="40" height="40" alt="' . $e($appName) . '" style="display:block;border:0;"></td>'
+    . '<td style="' . $font . 'font-size:20px;font-weight:600;color:#ffffff;">' . $e($title) . '</td>'
+    . '</tr></table></td></tr>'
+    // Body
+    . '<tr><td style="padding:36px 32px 12px;' . $font . 'font-size:15px;line-height:1.6;color:#dee2e6;">'
+    . '<h1 style="margin:0 0 20px;font-size:22px;font-weight:600;color:#ffffff;">Verify your email address</h1>'
+    . '<p style="margin:0 0 16px;">Hello ' . $e($name) . ',</p>'
+    . '<p style="margin:0 0 28px;">Please confirm the email address of your new account. Click the button below to verify it.</p>'
+    . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 28px;"><tr>'
+    . '<td align="center" style="background-color:#0d6efd;border-radius:6px;">'
+    . '<a href="' . $e($link) . '" style="display:inline-block;padding:13px 30px;' . $font . 'font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;">Verify email address</a>'
+    . '</td></tr></table>'
+    . '<p style="margin:0 0 8px;font-size:13px;color:#aaaaaa;">This link is valid for 24 hours and can be used once.</p>'
+    . '</td></tr>'
+    // Fallback link and notice
+    . '<tr><td style="padding:12px 32px 32px;' . $font . 'font-size:13px;line-height:1.6;color:#aaaaaa;">'
+    . '<div style="border-top:1px solid #333333;padding-top:20px;">'
+    . '<p style="margin:0 0 8px;">If the button does not work, copy this address into your browser:</p>'
+    . '<p style="margin:0 0 20px;word-break:break-all;"><a href="' . $e($link) . '" style="color:#0f90fb;text-decoration:none;">' . $e($link) . '</a></p>'
+    . '<p style="margin:0;">If you did not create an account, you can safely ignore this email.</p>'
+    . '</div></td></tr>'
+    // Footer
+    . '<tr><td align="center" style="background-color:#1a1a1a;border-top:1px solid #333333;border-radius:0 0 8px 8px;padding:18px 32px;' . $font . 'font-size:12px;color:#999999;">'
+    . '&copy; ' . date('Y') . ' by <a href="https://lewe.com" style="color:#0f90fb;text-decoration:none;">Lewe Labs</a>'
+    . '</td></tr>'
+    . '</table></td></tr></table></body></html>';
+
+  $text = "$title\n\n"
+    . "Hello $name,\n\n"
+    . "Please confirm the email address of your new account. Open this link to verify it (valid for 24 hours, usable once):\n\n"
+    . "$link\n\n"
+    . "If you did not create an account, you can safely ignore this email.\n";
+
+  return [$html, $text];
+}
+
+//---------------------------------------------------------------------------
+/**
  * Handles the login request.
  *
  * @param UserModel   $userModel The user model
  * @param AuthService $auth      The authentication service
  * @param bool        $maintenance Whether the maintenance mode is on (only administrators may log in)
  * @param TwoFactorService $twoFactor The two factor authentication rules
+ * @param AuditLog    $audit     The audit log
+ * @param LdapService $ldap      LDAP authentication
+ * @param OidcService $oidc      SSO authentication
  * @param LicenseService $license The license (a locked license lets only administrators log in)
+ * @param bool        $verifyEmail Whether self-registered accounts need a verified email address to log in
  *
  * @return void
  */
-function handleLogin(UserModel $userModel, AuthService $auth, bool $maintenance, TwoFactorService $twoFactor, AuditLog $audit, LdapService $ldap, OidcService $oidc, LicenseService $license): void
+function handleLogin(UserModel $userModel, AuthService $auth, bool $maintenance, TwoFactorService $twoFactor, AuditLog $audit, LdapService $ldap, OidcService $oidc, LicenseService $license, bool $verifyEmail = true): void
 {
   if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -1210,6 +1423,19 @@ function handleLogin(UserModel $userModel, AuthService $auth, bool $maintenance,
   }
 
   if ($verified) {
+    // A self-registered account has to confirm its email address first (see docs/AUTH_HARDENING.md). The password is
+    // right, so the person gets the specific answer; the failed attempt is logged like any other.
+    if ($method === 'local' && $verifyEmail && empty($user['email_verified_at'])) {
+      $audit->logFailure('auth.login_failed', ['id' => (int)$user['id'], 'username' => (string)$user['username']], 'user', (int)$user['id'], (string)$user['username'], null, ['method' => $method, 'reason' => 'email_not_verified']);
+      http_response_code(403);
+      echo json_encode([
+        'status' => 'error',
+        'code' => 'email_not_verified',
+        'message' => 'Please verify your email address before logging in. Check your inbox or request a new verification email.'
+      ]);
+      return;
+    }
+
     $account = $auth->userData((int)$user['id']);
     if ($maintenance && !$account['is_admin']) {
       sendMaintenance('The application is under maintenance. Only administrators can log in.');

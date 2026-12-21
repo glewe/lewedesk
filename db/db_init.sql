@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   first_name VARCHAR(50),
   last_name VARCHAR(50),
   avatar VARCHAR(255) NULL,
+  email_verified_at DATETIME NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -56,10 +57,27 @@ PREPARE add_twofa_last_step_stmt FROM @add_twofa_last_step;
 EXECUTE add_twofa_last_step_stmt;
 DEALLOCATE PREPARE add_twofa_last_step_stmt;
 
+-- Email verification (docs: _docs/AUTH_HARDENING.md). email_verified_at is NULL while a self-registered account has not
+-- confirmed its address yet. On a database that gets the column for the first time, all accounts that exist already
+-- count as verified: the backfill runs only in that one migration, later imports leave newer accounts alone.
+SET @email_verified_new = (
+  SELECT COUNT(*) = 0
+  FROM information_schema.columns
+  WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'email_verified_at'
+);
+SET @add_email_verified_at = IF(@email_verified_new, 'ALTER TABLE users ADD COLUMN email_verified_at DATETIME NULL AFTER twofa_last_step', 'DO 0');
+PREPARE add_email_verified_at_stmt FROM @add_email_verified_at;
+EXECUTE add_email_verified_at_stmt;
+DEALLOCATE PREPARE add_email_verified_at_stmt;
+SET @backfill_email_verified_at = IF(@email_verified_new, 'UPDATE users SET email_verified_at = COALESCE(created_at, NOW()) WHERE email_verified_at IS NULL', 'DO 0');
+PREPARE backfill_email_verified_at_stmt FROM @backfill_email_verified_at;
+EXECUTE backfill_email_verified_at_stmt;
+DEALLOCATE PREPARE backfill_email_verified_at_stmt;
+
 -- Initial admin user (password = username). Change the password after the first login.
 -- The hash is generated using PHP's password_hash. The sample users are in db_sample.sql.
-INSERT IGNORE INTO users (username, password, email, first_name, last_name) VALUES
-('admin', '$2y$12$CJLuD1tFHz46BKNWYaiPT.NLXkN7SZHs3.7Yb7PaW/f18nBV/l7Ta', 'admin@example.com', 'System', 'Admin');
+INSERT IGNORE INTO users (username, password, email, first_name, last_name, email_verified_at) VALUES
+('admin', '$2y$12$CJLuD1tFHz46BKNWYaiPT.NLXkN7SZHs3.7Yb7PaW/f18nBV/l7Ta', 'admin@example.com', 'System', 'Admin', NOW());
  
 -- Login tokens (only the SHA-256 hash of the token is stored)
 CREATE TABLE IF NOT EXISTS auth_tokens (
@@ -80,6 +98,17 @@ CREATE TABLE IF NOT EXISTS password_resets (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   expires_at DATETIME NOT NULL,
   INDEX idx_password_resets_expires (expires_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Email verification tokens (only the SHA-256 hash of the token is stored); valid 24 hours, used once
+CREATE TABLE IF NOT EXISTS email_verifications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  INDEX idx_email_verifications_expires (expires_at),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -163,7 +192,7 @@ CREATE TABLE IF NOT EXISTS settings (
 ) ENGINE=InnoDB;
 
 -- Remove dummy settings from earlier development phases
-DELETE FROM settings WHERE `key` IN ('system_name', 'technical_email', 'default_theme', 'allow_registration', 'items_per_page');
+DELETE FROM settings WHERE `key` IN ('system_name', 'technical_email', 'default_theme', 'items_per_page');
 
 -- Default values of the system settings (existing values are kept; keep in sync with src/js/defaults.js)
 INSERT IGNORE INTO settings (`key`, `value`) VALUES
@@ -204,6 +233,8 @@ INSERT IGNORE INTO settings (`key`, `value`) VALUES
 ('indentation', '0'),
 ('force_2fa', 'false'),
 ('allow_registration', 'true'),
+('verify_email', 'true'),
+('block_tor', 'true'),
 ('lic_expiry_warning', '30'),
 ('audit_retention_days', '365'),
 ('admin_page_size', '20'),

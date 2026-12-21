@@ -1,1 +1,0 @@
-import"./fonts-ZUm912YB.js";import{i}from"./entity-list-DcUaS4s8.js";import"./main-oP24e0rS.js";import"./dataTables.bootstrap5.min-CXK73DxY.js";import"./select.bootstrap5.min-Cs5d0pye.js";import"./issue-key-C-pF9m5h.js";import"./matomo-Bq_FQYS5.js";i("roles","role-edit.html");

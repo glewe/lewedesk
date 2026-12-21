@@ -64,7 +64,8 @@ class PasswordResetModel
 
   //---------------------------------------------------------------------------
   /**
-   * Sets a new password, consumes the reset tokens and ends all login sessions of the user.
+   * Sets a new password, consumes the reset tokens and ends all login sessions of the user. A completed reset also
+   * counts as proof of the mailbox and verifies an unverified email address.
    *
    * @param int    $userId       The user id
    * @param string $passwordHash The new password hash
@@ -78,7 +79,7 @@ class PasswordResetModel
       $this->db->beginTransaction();
     }
     try {
-      $this->db->prepare("UPDATE users SET password = :password WHERE id = :id")
+      $this->db->prepare("UPDATE users SET password = :password, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = :id")
         ->execute(['password' => $passwordHash, 'id' => $userId]);
       $this->db->prepare("DELETE FROM password_resets WHERE user_id = :id")->execute(['id' => $userId]);
       $this->db->prepare("DELETE FROM auth_tokens WHERE user_id = :id")->execute(['id' => $userId]);

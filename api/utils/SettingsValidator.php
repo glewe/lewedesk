@@ -22,7 +22,7 @@ class SettingsValidator
     'alert_show_info', 'alert_show_success', 'alert_show_warning', 'alert_show_error',
     'alert_autoclose_info', 'alert_autoclose_success', 'alert_autoclose_warning', 'alert_autoclose_error',
     'matomo_analytics', 'disable_search_engines', 'disable_caching', 'debug_mode', 'under_maintenance',
-    'force_2fa', 'allow_registration', 'mailin_send_confirmation', 'mailin_trust_sender',
+    'force_2fa', 'allow_registration', 'verify_email', 'block_tor', 'mailin_send_confirmation', 'mailin_trust_sender',
   ];
 
   private const ACCESS_VALUES = ['public', 'registered', 'reporter'];

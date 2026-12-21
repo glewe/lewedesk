@@ -122,6 +122,16 @@ Serve the site over HTTPS.
 3. Update the database structure. Either on the command line: `php api/setup_db.php`, or in the browser: delete `install.lock`, open `install.php`, enter the database settings (they are prefilled from `.env`), tick **Use the existing database** and run it. Your `.env` and your data are kept. Delete `install.php` afterwards.
 4. Read `CHANGELOG.md` for changes that need your attention.
 
+### Upgrading from 1.1.6 to 1.1.7
+
+Version 1.1.7 adds email verification for new self-registered accounts and blocks Tor exit nodes. No configuration is required beyond the steps above, but note the following:
+
+- **The database update from step 3 is required.** It adds the column `users.email_verified_at`, the table `email_verifications` and the settings `verify_email` and `block_tor`. Copy the new files and run the database update together; the 1.1.7 code expects the new column and table.
+- **Existing accounts stay usable.** The update marks every account that already exists as verified once, so nobody has to confirm an address afterwards. Administrators, LDAP/SSO users and accounts created by an administrator are never checked. Only accounts registered through the registration page after the update must confirm their email address.
+- **`verify_email` is on by default.** It needs a working mail configuration (`MAIL_*` in `.env`). Without it the registration page answers "Registration is currently unavailable" (existing users can still log in). Turn the option off in **Settings > System** if you do not want email verification.
+- **`block_tor` is on by default.** API requests from Tor exit nodes are refused. The list of exit addresses is downloaded from `https://check.torproject.org/torbulkexitlist` and cached in `uploads/.tor-exit-list` (the `uploads/` folder must be writable); housekeeping refreshes it daily. Until the first download succeeds nothing is blocked. Behind a reverse proxy `REMOTE_ADDR` is the proxy's address: turn the option off or make the proxy pass the real client address.
+- **Check `allow_registration`.** A bug in earlier versions could reset the self-registration setting to `true` during a database update. The 1.1.7 update no longer touches it; if you had self-registration disabled, verify the setting in **Settings > System** after upgrading.
+
 ## Troubleshooting
 
 | Symptom | Likely cause |

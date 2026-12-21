@@ -26,6 +26,7 @@ class AuthThrottle
   public const LOGIN = 'login';
   public const REGISTER = 'register';
   public const RESET = 'reset';
+  public const VERIFY = 'verify';
 
   private const DEFAULT_MAX = 10;
   private const DEFAULT_WINDOW = 900;
@@ -53,7 +54,7 @@ class AuthThrottle
   /**
    * Tells how long an address is blocked for an action.
    *
-   * @param string $action LOGIN, REGISTER or RESET
+   * @param string $action LOGIN, REGISTER, RESET or VERIFY
    * @param string $ip     The client address
    *
    * @return int Seconds until the next attempt is allowed, 0 if it is allowed now
@@ -89,7 +90,7 @@ class AuthThrottle
   /**
    * Counts an event (a wrong password, a registration or a reset request).
    *
-   * @param string $action LOGIN, REGISTER or RESET
+   * @param string $action LOGIN, REGISTER, RESET or VERIFY
    * @param string $ip     The client address
    *
    * @return void
